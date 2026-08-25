@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ProSolutions — 3D Cyber Skull Studio</title>
+
+    <style>
+      :root {
+        --bg: #000000;
+        --card-bg: rgba(10, 10, 12, 0.85);
+        --accent-cyan: #00f0ff;
+        --accent-magenta: #ff0055;
+        --skull-white: #ffffff;
+        --text: #ffffff;
+        --text-muted: #888899;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+
+      body,
+      html {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: var(--bg);
+        color: var(--text);
+      }
+
+      /* 3D Canvas Background */
+      #canvas-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 1;
+        cursor: grab;
+      }
+
+      #canvas-container:active {
+        cursor: grabbing;
+      }
+
+      /* Red & Blue Cyber Ambient Glow */
+      .glow-sphere {
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(140px);
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.25;
+      }
+
+      .glow-1 {
+        top: 20%;
+        left: 20%;
+        width: 450px;
+        height: 450px;
+        background: var(--accent-magenta);
+      }
+
+      .glow-2 {
+        bottom: 20%;
+        right: 20%;
+        width: 450px;
+        height: 450px;
+        background: var(--accent-cyan);
+      }
+
+      /* UI Overlay */
+      .content-overlay {
+        position: relative;
+        z-index: 10;
+        pointer-events: none;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2rem 3rem;
+      }
+
+      /* Header */
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: auto;
+      }
+
+      .brand {
+        font-size: 2rem;
+        font-weight: 900;
+        letter-spacing: 2px;
+        color: #fff;
+        text-transform: uppercase;
+      }
+
+      .brand span {
+        color: var(--accent-cyan);
+        text-shadow: 0 0 10px var(--accent-cyan);
+      }
+
+      .btn-contact-top {
+        background: transparent;
+        color: #fff;
+        border: 1px solid var(--accent-cyan);
+        padding: 0.75rem 1.6rem;
+        border-radius: 30px;
+        font-weight: 700;
+        text-decoration: none;
+        letter-spacing: 1px;
+        box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        transition: all 0.3s ease;
+      }
+
+      .btn-contact-top:hover {
+        background: var(--accent-cyan);
+        color: #000;
+        box-shadow: 0 0 25px rgba(0, 240, 255, 0.8);
+      }
+
+      /* Center Hint */
+      .skull-hint {
+        position: absolute;
+        top: 15%;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        pointer-events: none;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 0.5rem 1.2rem;
+        border-radius: 20px;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(8px);
+      }
+
+      .skull-hint span {
+        color: var(--accent-magenta);
+        font-weight: bold;
+      }
+
+      /* Service Viewer (Bottom Left) */
+      .service-viewer {
+        pointer-events: auto;
+        background: var(--card-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 1.8rem;
+        max-width: 450px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+      }
+
+      .service-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.8rem;
+      }
+
+      .service-title {
+        font-size: 1.8rem;
+        font-weight: 800;
+        letter-spacing: 1px;
+      }
+
+      .service-desc {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        margin-bottom: 1.2rem;
+      }
+
+      /* Services Grid Buttons */
+      .services-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      .srv-btn {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-muted);
+        padding: 0.5rem;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+      }
+
+      .srv-btn:hover,
+      .srv-btn.active {
+        background: #ffffff;
+        color: #000000;
+        border-color: #ffffff;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+      }
+
+      /* Footer */
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        width: 100%;
+        pointer-events: auto;
+      }
+
+      .email-link {
+        color: var(--accent-cyan);
+        text-decoration: none;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 0.6rem 1.2rem;
+        border-radius: 30px;
+        background: rgba(0, 240, 255, 0.05);
+        border: 1px solid rgba(0, 240, 255, 0.2);
+        transition: all 0.3s;
+      }
+
+      .email-link:hover {
+        background: var(--accent-cyan);
+        color: #000;
+        box-shadow: 0 0 20px var(--accent-cyan);
+      }
+    </style>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  </head>
+  <body>
+    <div class="glow-sphere glow-1"></div>
+    <div class="glow-sphere glow-2"></div>
+
+    <!-- 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Interface -->
+    <div class="content-overlay">
+      <nav>
+        <div class="brand">PRO<span>SOLUTIONS</span></div>
+        <a href="mailto:designzensu@gmail.com" class="btn-contact-top"
+          >START A PROJECT</a
+        >
+      </nav>
+
+      <div class="skull-hint">
+        💀 Click <span>White Skull</span> or Buttons Below to Switch Services
+      </div>
+
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          width: 100%;
+        "
+      >
+        <div class="service-viewer">
+          <div class="service-header">
+            <div class="service-title" id="srv-title">App Builder</div>
+            <span
+              style="
+                color: var(--accent-magenta);
+                font-size: 0.8rem;
+                font-weight: bold;
+                text-transform: uppercase;
+              "
+              >Service 01/06</span
+            >
+          </div>
+          <div class="service-desc" id="srv-desc">
+            High-performance iOS & Android applications built with modern
+            architectures, 60fps animations, and cloud backends.
+          </div>
+
+          <div class="services-grid" id="srv-grid">
+            <!-- Dynamically inserted buttons -->
+          </div>
+        </div>
+
+        <footer>
+          <a href="mailto:designzensu@gmail.com" class="email-link">
+            ✉️ designzensu@gmail.com
+          </a>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      // 1. Services Data
+      const SERVICES = [
+        {
+          id: 'apps',
+          title: 'App Builder',
+          desc: 'Custom native and cross-platform mobile apps (iOS & Android) optimized for speed, security, and scalability.',
+          glow: 0x00f0ff,
+        },
+        {
+          id: 'web',
+          title: 'Website Builder',
+          desc: 'Modern 3D and WebGL interactive websites, enterprise platforms, and lightning-fast landing pages.',
+          glow: 0xff0055,
+        },
+        {
+          id: 'ai',
+          title: 'AI Integration',
+          desc: 'Custom AI chatbots, automated business systems, LLM fine-tuning, and intelligent data processing.',
+          glow: 0x9d00ff,
+        },
+        {
+          id: 'uiux',
+          title: 'UI/UX Design',
+          desc: 'Futuristic product design, interactive prototypes, dark-mode design systems, and user experience research.',
+          glow: 0x00ff66,
+        },
+        {
+          id: 'cloud',
+          icon: '☁️',
+          title: 'Cloud DevOps',
+          desc: 'Serverless backend infrastructure, AWS/GCP deployment, CI/CD automation, and high-load security.',
+          glow: 0xffaa00,
+        },
+        {
+          id: 'growth',
+          title: 'Growth & SEO',
+          desc: 'Speed optimization, technical SEO ranking strategies, conversion rate improvement, and analytics.',
+          glow: 0xff00bb,
+        },
+      ];
+
+      let currentSrvIndex = 0;
+
+      // 2. Setup Three.js Scene
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000
+      );
+      camera.position.set(0, 0, 7);
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.enableZoom = false;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 1.0;
+
+      // Lights
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      scene.add(ambientLight);
+
+      const pointLight1 = new THREE.PointLight(0xffffff, 2, 50);
+      pointLight1.position.set(5, 5, 5);
+      scene.add(pointLight1);
+
+      const skullGlowLight = new THREE.PointLight(0x00f0ff, 3, 15);
+      skullGlowLight.position.set(0, 0, 2);
+      scene.add(skullGlowLight);
+
+      // 3. Construct Procedural White Skull
+      const skullGroup = new THREE.Group();
+      scene.add(skullGroup);
+
+      const whiteMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.2,
+        metalness: 0.5,
+      });
+
+      const darkMaterial = new THREE.MeshBasicMaterial({ color: 0x050505 });
+
+      // Cranium (Top Head)
+      const craniumGeo = new THREE.SphereGeometry(1.4, 32, 32);
+      craniumGeo.scale(1, 1.15, 1.1);
+      const cranium = new THREE.Mesh(craniumGeo, whiteMaterial);
+      skullGroup.add(cranium);
+
+      // Jaw Structure
+      const jawGeo = new THREE.BoxGeometry(1.3, 0.9, 1.2);
+      const jaw = new THREE.Mesh(jawGeo, whiteMaterial);
+      jaw.position.set(0, -1.0, 0.2);
+      skullGroup.add(jaw);
+
+      // Eye Sockets (Dark recessed spheres)
+      const eyeGeo = new THREE.SphereGeometry(0.38, 16, 16);
+      const leftEye = new THREE.Mesh(eyeGeo, darkMaterial);
+      leftEye.position.set(-0.48, 0.15, 1.15);
+
+      const rightEye = new THREE.Mesh(eyeGeo, darkMaterial);
+      rightEye.position.set(0.48, 0.15, 1.15);
+
+      skullGroup.add(leftEye);
+      skullGroup.add(rightEye);
+
+      // Nose Cavity
+      const noseGeo = new THREE.ConeGeometry(0.2, 0.4, 4);
+      const nose = new THREE.Mesh(noseGeo, darkMaterial);
+      nose.rotation.x = Math.PI;
+      nose.position.set(0, -0.3, 1.25);
+      skullGroup.add(nose);
+
+      // Teeth grid
+      const toothGeo = new THREE.BoxGeometry(0.12, 0.22, 0.15);
+      for (let i = -3; i <= 3; i++) {
+        if (i === 0) continue;
+        const tooth = new THREE.Mesh(toothGeo, whiteMaterial);
+        tooth.position.set(i * 0.15, -0.7, 1.15);
+        skullGroup.add(tooth);
+      }
+
+      // Floating Cyber Halo Rings
+      const ringGeo = new THREE.TorusGeometry(2.2, 0.015, 16, 100);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x00f0ff,
+        transparent: true,
+        opacity: 0.6,
+      });
+      const haloRing = new THREE.Mesh(ringGeo, ringMat);
+      haloRing.rotation.x = Math.PI / 3;
+      skullGroup.add(haloRing);
+
+      // 4. Raycasting for Clicking Directly on the Skull
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+
+      window.addEventListener('click', (event) => {
+        // Ignore click if user clicks on UI overlay elements
+        if (
+          event.target.closest('.service-viewer') ||
+          event.target.closest('nav') ||
+          event.target.closest('footer')
+        ) {
+          return;
+        }
+
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(
+          skullGroup.children,
+          true
+        );
+
+        if (intersects.length > 0) {
+          // Trigger next service when Skull is clicked
+          currentSrvIndex = (currentSrvIndex + 1) % SERVICES.length;
+          updateService(currentSrvIndex);
+
+          // Skull pulse animation effect
+          skullGroup.scale.set(1.15, 1.15, 1.15);
+          setTimeout(() => skullGroup.scale.set(1, 1, 1), 150);
+        }
+      });
+
+      // 5. Update UI & Lights
+      function updateService(index) {
+        currentSrvIndex = index;
+        const srv = SERVICES[index];
+
+        document.getElementById('srv-title').innerText = srv.title;
+        document.getElementById('srv-desc').innerText = srv.desc;
+
+        // Update light color around skull
+        skullGlowLight.color.setHex(srv.glow);
+        ringMat.color.setHex(srv.glow);
+
+        // Update active grid button
+        document.querySelectorAll('.srv-btn').forEach((btn, idx) => {
+          if (idx === index) btn.classList.add('active');
+          else btn.classList.remove('active');
+        });
+      }
+
+      // Render Grid Buttons
+      const gridContainer = document.getElementById('srv-grid');
+      SERVICES.forEach((srv, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `srv-btn ${idx === 0 ? 'active' : ''}`;
+        btn.innerText = srv.title;
+        btn.onclick = () => updateService(idx);
+        gridContainer.appendChild(btn);
+      });
+
+      // 6. Animation Loop
+      function animate() {
+        requestAnimationFrame(animate);
+
+        haloRing.rotation.z += 0.01;
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      // Responsive Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    </script>
+  </body>
+</html>
